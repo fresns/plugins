@@ -14,9 +14,9 @@ Fresns official development repository for extended plugins.
 
 Fresns is a free and open source social network service software, a general-purpose community product designed for cross-platform, and supports flexible and diverse content forms. It conforms to the trend of the times, satisfies a variety of operating scenarios, is more open and easier to re-development.
 
-- Users should read the [installation](https://fresns.org/guide/install.html) and [usage](https://fresns.org/guide/using.html) documentation.
-- Extensions developers should read the [extension documentation](https://fresns.org/extensions/) and [database structure](https://fresns.org/database/).
-- For client developers (web or app), please read the [API reference](https://fresns.org/api/) documentation.
+- Users should read the [installation](https://fresns.org/guide/install.html) and [usage](https://fresns.org/intro/operating.html) documentation.
+- Extensions developers should read the [extension documentation](https://docs.fresns.org/extensions/) and [database structure](https://docs.fresns.org/extensions/database/).
+- For client developers (web or app), please read the [API reference](https://docs.fresns.org/clients/api/) documentation.
 
 ## Sponsors
 
