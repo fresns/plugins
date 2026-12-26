@@ -176,7 +176,7 @@
 
                 $('#groupModal .tab-pane.fade.active.show .list-group-addmore').empty().append("{{ $fsLang['loading'] }}");
 
-                $.get(action + "?page=" + page + "&pageSize=" + pageSize + "&uid={{ $headers['uid'] }}", function (data){
+                $.get(action + "?page=" + page + "&pageSize=" + pageSize + "&authUlid={{ $authUlid }}", function (data){
                     let lists = data.list
                     page = page + 1
                     if (lists.length > 0) {

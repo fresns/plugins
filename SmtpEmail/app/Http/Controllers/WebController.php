@@ -24,7 +24,7 @@ class WebController extends Controller
     public function settings()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('SmtpEmail');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $content = Config::query()->whereIn('item_key', [
             'fresnsemail_smtp_scheme',

@@ -207,7 +207,7 @@ class StorageHelper
     }
 
     // get file info
-    public static function fileInfo(string $fileIdOrFid): int|array
+    public static function fileInfo(string $fileIdOrFid): ?array
     {
         $cacheKey = 'fresns_file_info_'.$fileIdOrFid;
         $cacheTag = 'fresnsFiles';

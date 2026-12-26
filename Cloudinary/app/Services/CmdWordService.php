@@ -22,7 +22,6 @@ use App\Models\File;
 use App\Models\FileUsage;
 use App\Utilities\ConfigUtility;
 use App\Utilities\FileUtility;
-use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 use Fresns\CmdWordManager\Traits\CmdWordResponseTrait;
 use Plugins\Cloudinary\Helpers\StorageHelper;
 
@@ -49,7 +48,6 @@ class CmdWordService
             return $this->failure(32105, ConfigUtility::getCodeMessage(32105));
         }
 
-        StorageHelper::buildDisk($dtoWordBody->type);
         $storePath = FileHelper::fresnsFileStoragePath($dtoWordBody->type, $dtoWordBody->usageType);
 
         $cloudinaryTag = match ($dtoWordBody->usageType) {
@@ -64,32 +62,25 @@ class CmdWordService
             FileUsage::TYPE_App => 'apps',
             default => 'others',
         };
+
+        $resourceType = match ($dtoWordBody->type) {
+            File::TYPE_IMAGE => 'image',
+            File::TYPE_VIDEO => 'video',
+            File::TYPE_AUDIO => 'video',
+            default => 'auto',
+        };
+
         // https://cloudinary.com/documentation/image_upload_api_reference#upload_optional_parameters
         $options = [
+            'resource_type' => $resourceType,
             'type' => $config['bucketRegion'] ?? 'upload', // upload, private and authenticated
             'folder' => $storePath,
             'tags' => ['fresns', $cloudinaryTag],
         ];
 
-        switch ($dtoWordBody->type) {
-            case File::TYPE_IMAGE:
-                $result = Cloudinary::upload($dtoWordBody->file->getRealPath(), $options);
-                break;
+        $result = StorageHelper::uploadApi($dtoWordBody->type)->upload($dtoWordBody->file->getRealPath(), $options);
 
-            case File::TYPE_VIDEO:
-                $result = Cloudinary::uploadVideo($dtoWordBody->file->getRealPath(), $options);
-                break;
-
-            case File::TYPE_AUDIO:
-                $result = Cloudinary::uploadVideo($dtoWordBody->file->getRealPath(), $options);
-                break;
-
-            default:
-                $result = Cloudinary::uploadFile($dtoWordBody->file->getRealPath(), $options);
-                break;
-        }
-
-        $publicId = $result->getPublicId();
+        $publicId = $result['public_id'];
 
         $extension = $dtoWordBody->file->extension();
         $path = $publicId.'.'.$extension;
@@ -101,18 +92,18 @@ class CmdWordService
         $transcodingState = File::TRANSCODING_STATE_WAIT;
 
         if ($dtoWordBody->type == File::TYPE_IMAGE || $dtoWordBody->type == File::TYPE_VIDEO) {
-            $width = $result->getResponse()['width'];
-            $height = $result->getResponse()['height'];
+            $width = $result['width'];
+            $height = $result['height'];
         }
 
         if ($dtoWordBody->type == File::TYPE_VIDEO) {
-            $duration = $result->getResponse()['duration'];
+            $duration = $result['duration'];
             $videoPosterPath = $publicId.'.jpg';
             $transcodingState = File::TRANSCODING_STATE_DONE;
         }
 
         if ($dtoWordBody->type == File::TYPE_AUDIO) {
-            $duration = $result->getResponse()['duration'];
+            $duration = $result['duration'];
             $transcodingState = File::TRANSCODING_STATE_DONE;
         }
 
@@ -213,8 +204,7 @@ class CmdWordService
     {
         $dtoWordBody = new PhysicalDeletionFilesDTO($wordBody);
 
-        // Storage disk
-        StorageHelper::buildDisk($dtoWordBody->type);
+        $uploadApi = StorageHelper::uploadApi($dtoWordBody->type);
 
         foreach ($dtoWordBody->fileIdsOrFids as $id) {
             if (StrHelper::isPureInt($id)) {
@@ -229,7 +219,7 @@ class CmdWordService
 
             FileUsage::where('file_id', $file->id)->delete();
 
-            $publicId = StorageHelper::getPublicId($file->path, $file->extension);
+            $publicId = StorageHelper::getPublicId($file->path);
             $resourceType = match ($file->type) {
                 File::TYPE_IMAGE => 'image',
                 File::TYPE_VIDEO => 'video',
@@ -237,7 +227,7 @@ class CmdWordService
                 default => 'raw',
             };
 
-            $deleteStatus = Cloudinary::destroy($publicId, [
+            $deleteStatus = $uploadApi->destroy($publicId, [
                 'resource_type' => $resourceType,
             ]);
 
@@ -246,17 +236,17 @@ class CmdWordService
             }
 
             if ($file->type == File::TYPE_VIDEO && $file->video_poster_path) {
-                $posterPublicId = StorageHelper::getPublicId($file->video_poster_path, 'jpg');
+                $posterPublicId = StorageHelper::getPublicId($file->video_poster_path);
 
-                Cloudinary::destroy($posterPublicId, [
+                $uploadApi->destroy($posterPublicId, [
                     'resource_type' => $resourceType,
                 ]);
             }
 
             if ($file->original_path) {
-                $originalPublicId = StorageHelper::getPublicId($file->original_path, $file->extension);
+                $originalPublicId = StorageHelper::getPublicId($file->original_path);
 
-                Cloudinary::destroy($originalPublicId, [
+                $uploadApi->destroy($originalPublicId, [
                     'resource_type' => $resourceType,
                 ]);
             }

@@ -32,7 +32,7 @@ class ConfigHelper
             "{$fileTypeName}_secret_id",
             "{$fileTypeName}_secret_key",
             "{$fileTypeName}_bucket_name",
-            "{$fileTypeName}_bucket_area",
+            "{$fileTypeName}_bucket_region",
         ];
 
         return $configKeys;
@@ -107,7 +107,7 @@ class ConfigHelper
             'username' => $configs["{$fileTypeName}_secret_id"],
             'password' => $configs["{$fileTypeName}_secret_key"],
             'host' => $configs["{$fileTypeName}_bucket_name"],
-            'port' => $configs["{$fileTypeName}_bucket_area"],
+            'port' => $configs["{$fileTypeName}_bucket_region"],
         ];
 
         $diskConfig = match ($configArr['driver']) {
@@ -116,7 +116,7 @@ class ConfigHelper
             'ftp' => [
                 'driver' => 'ftp',
                 'host' => $configArr['host'],
-                'port' => (int) ($configArr['port'] ?? 21),
+                'port' => (int) $configArr['port'] ?: 21,
                 'username' => $configArr['username'],
                 'password' => $configArr['password'],
 
@@ -129,7 +129,7 @@ class ConfigHelper
             'sftp' => [
                 'driver' => 'sftp',
                 'host' => $configArr['host'],
-                'port' => (int) ($configArr['port'] ?? 22),
+                'port' => (int) $configArr['port'] ?: 22,
 
                 // Settings for basic authentication...
                 'username' => $configArr['username'],

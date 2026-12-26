@@ -4,7 +4,7 @@
     "description": "Content icon manager extension to manage post and comment title icons.",
     "author": "Fresns",
     "website": "https://fresns.org",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "providers": [
         "Plugins\\TitleIcons\\Providers\\TitleIconsServiceProvider"
     ],

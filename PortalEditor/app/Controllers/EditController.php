@@ -108,7 +108,9 @@ class EditController extends Controller
 
     public function updateNow()
     {
-        $fresnsResp = \FresnsCmdWord::plugin('PortalEditor')->generateContent();
+        $fresnsResp = \FresnsCmdWord::plugin('PortalEditor')->generateContent([
+            'isManual' => true,
+        ]);
 
         if ($fresnsResp->isErrorResponse()) {
             return back()->with('failure', $fresnsResp->getMessage());

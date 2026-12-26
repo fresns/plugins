@@ -31,7 +31,7 @@ class AdminController extends Controller
     public function adminImage()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('FileStorage');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $configKeys = [
             'filestorage_image_driver',
@@ -102,7 +102,7 @@ class AdminController extends Controller
     public function adminVideo()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('FileStorage');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $configKeys = [
             'filestorage_video_driver',
@@ -132,7 +132,7 @@ class AdminController extends Controller
     public function adminAudio()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('FileStorage');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $configKeys = [
             'filestorage_audio_driver',
@@ -162,7 +162,7 @@ class AdminController extends Controller
     public function adminDocument()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('FileStorage');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $configKeys = [
             'filestorage_document_driver',

@@ -27,7 +27,7 @@ class FileHelper
     }
 
     // get temporary url
-    public static function url(string $fileIdOrFid, ?string $type = null): string
+    public static function url(string $fileIdOrFid, ?string $type = null): ?string
     {
         if (StrHelper::isPureInt($fileIdOrFid)) {
             $file = PrimaryHelper::fresnsModelById('file', $fileIdOrFid);
@@ -70,7 +70,7 @@ class FileHelper
     }
 
     // get file info
-    public static function info(string $fileIdOrFid): int|array
+    public static function info(string $fileIdOrFid): ?array
     {
         $cacheKey = 'fresns_file_info_'.$fileIdOrFid;
         $cacheTag = 'fresnsFiles';

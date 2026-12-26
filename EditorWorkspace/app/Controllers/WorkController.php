@@ -21,6 +21,7 @@ use App\Models\Post;
 use App\Utilities\ConfigUtility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Str;
 
@@ -52,7 +53,7 @@ class WorkController extends Controller
         $permResp = \FresnsCmdWord::plugin('Fresns')->checkExtendPerm($wordBody);
 
         if ($permResp->isErrorResponse()) {
-            return view('EditorWorkspace::tips', [
+            return view('EditorWorkspace::error', [
                 'code' => $permResp->getCode(),
                 'message' => $permResp->getMessage(),
             ]);
@@ -105,47 +106,69 @@ class WorkController extends Controller
 
         $topGroups = static::topGroups();
 
-        // users
-        $accountConfig = Config::where('item_key', 'editor_workspace_accounts')->first();
-
-        $accountIds = $accountConfig?->item_value ?? [];
-
-        $accounts = [];
-        if ($accountIds) {
-            $accounts = Account::with(['users'])->whereIn('id', $accountIds)->get();
-        }
-
-        $users = collect();
-
-        foreach ($accounts as $account) {
-            $users = $users->merge($account->users);
-        }
+        $users = static::accountUsers();
 
         return view('EditorWorkspace::work.editor', compact('authUlid', 'headers', 'fsConfigs', 'fileAccept', 'fsLang', 'topGroups', 'users'));
     }
 
+    // users of the accounts configured in the admin panel
+    public static function accountUsers(): Collection
+    {
+        $accountConfig = Config::where('item_key', 'editor_workspace_accounts')->first();
+
+        $accountIds = $accountConfig?->item_value ?? [];
+
+        if (empty($accountIds)) {
+            return collect();
+        }
+
+        return Account::with(['users'])->whereIn('id', $accountIds)->get()->pluck('users')->collapse();
+    }
+
     public static function topGroups(): array
     {
-        $query = [
-            'topGroups' => 1,
-            'pageSize' => 100,
-            'page' => 1,
-        ];
-
-        $request = Request::create('/api/fresns/v1/group/list', 'GET', $query);
-
         $apiController = new GroupController();
-        $response = $apiController->list($request);
 
-        $resultContent = $response->getContent();
-        $result = json_decode($resultContent, true);
+        $topGroups = [];
+        $page = 1;
 
-        return data_get($result, 'data.list', []) ?? [];
+        // The api returns up to 30 groups per page, and the paginator reads the page from the current request
+        do {
+            \request()->merge(['page' => $page]);
+
+            $request = Request::create('/api/fresns/v1/group/list', 'GET', [
+                'topGroups' => 1,
+                'pageSize' => 30,
+                'page' => $page,
+            ]);
+
+            $response = $apiController->list($request);
+
+            $resultContent = $response->getContent();
+            $result = json_decode($resultContent, true);
+
+            $topGroups = array_merge($topGroups, data_get($result, 'data.list', []) ?? []);
+
+            $lastPage = data_get($result, 'data.pagination.lastPage', 1);
+            $page++;
+        } while ($page <= $lastPage);
+
+        \request()->offsetUnset('page');
+
+        return $topGroups;
     }
 
     public function groups(Request $request, string $gid): JsonResponse
     {
-        $uid = $request->uid;
+        $cacheTags = ['fresnsPlugins', 'pluginEditorWorkspace', 'fresnsPluginAuth'];
+        $headers = $request->authUlid ? CacheHelper::get($request->authUlid, $cacheTags) : null;
+
+        if (! $headers) {
+            return Response::json([
+                'code' => 35301,
+                'message' => ConfigUtility::getCodeMessage(35301),
+            ], 403);
+        }
 
         $query = [
             'gid' => $gid,
@@ -155,7 +178,7 @@ class WorkController extends Controller
 
         $internalRequest = Request::create('/api/fresns/v1/group/list', 'GET', $query);
 
-        $request->headers->set('X-Fresns-Uid', $uid);
+        $request->headers->set('X-Fresns-Uid', $headers['uid']);
 
         $apiController = new GroupController();
         $response = $apiController->list($internalRequest);
@@ -198,6 +221,14 @@ class WorkController extends Controller
         if (! $uid) {
             $result['code'] = 31602;
             $result['message'] = ConfigUtility::getCodeMessage(31602);
+
+            return Response::json($result);
+        }
+
+        // only the users configured in the admin panel can publish
+        if (! static::accountUsers()->contains('uid', $uid)) {
+            $result['code'] = 35301;
+            $result['message'] = ConfigUtility::getCodeMessage(35301);
 
             return Response::json($result);
         }

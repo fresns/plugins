@@ -15,7 +15,7 @@ class ApiDTO extends DTO
     public function rules(): array
     {
         return [
-            'type' => ['string', 'required', 'in:user,group,hashtag,post,comment'],
+            'type' => ['string', 'required', 'in:user,group,hashtag,geotag,post,comment'],
             'fsid' => ['string', 'required'],
             'langTag' => ['string', 'nullable'],
         ];

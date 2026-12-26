@@ -65,7 +65,7 @@ class MailCmdService
                 'message' => 'ok',
                 'data' => [],
             ];
-        } catch (\Error $error) {
+        } catch (\Throwable $error) {
             return [
                 'code' => 10000,
                 'message' => $error->getMessage(),
@@ -101,7 +101,7 @@ class MailCmdService
                 'message' => 'ok',
                 'data' => [],
             ];
-        } catch (\Error $error) {
+        } catch (\Throwable $error) {
             return [
                 'code' => 10000,
                 'message' => $error->getMessage(),

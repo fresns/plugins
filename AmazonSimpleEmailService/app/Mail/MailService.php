@@ -11,6 +11,9 @@ namespace Plugins\AmazonSimpleEmailService\Mail;
 use App\Helpers\ConfigHelper;
 use App\Helpers\StrHelper;
 use App\Models\TempVerifyCode;
+use Aws\Exception\AwsException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class MailService
 {
@@ -45,6 +48,8 @@ class MailService
                 'data' => null,
             ];
         } catch (\Error $error) {
+            self::logError('makeMailCode', $error, $account);
+
             return [
                 'code' => 10000,
                 'message' => $error->getMessage(),
@@ -78,6 +83,33 @@ class MailService
 
         putenv('SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt');
         putenv('SSL_CERT_DIR=/etc/ssl/certs/');
+    }
+
+    // write the failure reason to the log, never the secret access key
+    public static function logError(string $action, \Throwable $error, ?string $email = null): void
+    {
+        $context = [
+            'to' => $email ? Str::mask($email, '*', 1, max(strpos($email, '@') - 1, 1)) : null,
+            'from' => config('mail.from.address'),
+            'region' => config('services.ses.region'),
+            'accessKeyId' => Str::mask((string) config('services.ses.key'), '*', 4, -4),
+            'hasSecretKey' => filled(config('services.ses.secret')),
+            'exception' => get_class($error),
+            'file' => $error->getFile().':'.$error->getLine(),
+        ];
+
+        // Laravel wraps the AWS exception, the SES error details are in the previous one
+        for ($previous = $error; $previous; $previous = $previous->getPrevious()) {
+            if ($previous instanceof AwsException) {
+                $context['awsErrorCode'] = $previous->getAwsErrorCode();
+                $context['awsErrorType'] = $previous->getAwsErrorType();
+                $context['awsStatusCode'] = $previous->getStatusCode();
+                $context['awsRequestId'] = $previous->getAwsRequestId();
+                break;
+            }
+        }
+
+        Log::error("[AmazonSimpleEmailService] {$action} failed: {$error->getMessage()}", $context);
     }
 
     public static function getTemplateValue($templateId, $langTag): ?array

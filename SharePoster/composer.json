@@ -17,6 +17,6 @@
     },
     "require": {
         "ext-imagick": "*",
-        "endroid/qr-code": "^4.8"
+        "endroid/qr-code": "^6.0"
     }
 }

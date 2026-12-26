@@ -13,8 +13,8 @@ use App\Helpers\FileHelper;
 use App\Helpers\StrHelper;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
-use Endroid\QrCode\RoundBlockSizeMode\RoundBlockSizeModeMargin;
+use Endroid\QrCode\ErrorCorrectionLevel;
+use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -145,7 +145,7 @@ class PosterHelper
                 $bio = StrHelper::languageContent($model->description, $langTag);
                 $title = '';
                 $content = '';
-                $url = $siteUrl.'/'.$configKeys['website_geotag_detail_path'].'/'.$model->slug;
+                $url = $siteUrl.'/'.$configKeys['website_geotag_detail_path'].'/'.$model->gtid;
                 break;
 
             case 'post':
@@ -189,16 +189,21 @@ class PosterHelper
 
                 $info = pathinfo($path);
 
-                $extension = $info['extension'];
+                $extension = $info['extension'] ?? 'png';
 
-                $localPath = public_path('temp-files/share-poster/avatar.'.$extension);
+                // Use a unique file name, multiple posters may be generated at the same time
+                $localPath = public_path('temp-files/share-poster/avatar-'.Str::ulid().'.'.$extension);
 
                 putenv('SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt');
                 putenv('SSL_CERT_DIR=/etc/ssl/certs/');
 
                 file_put_contents($localPath, file_get_contents($avatar));
 
-                $avatarImagick = new Imagick($localPath);
+                try {
+                    $avatarImagick = new Imagick($localPath);
+                } finally {
+                    @unlink($localPath);
+                }
             }
 
             $size = $avatarImagick->getImageWidth(); // Get avatar width and height
@@ -391,19 +396,19 @@ class PosterHelper
     }
 
     // generateQrCode
-    public static function generateQrCode(string $url, ?int $size = 200): string
+    public static function generateQrCode(string $url, int $size = 200): string
     {
-        $result = Builder::create()
-            ->writer(new PngWriter())
-            ->writerOptions([])
-            ->data($url)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(new ErrorCorrectionLevelHigh())
-            ->size($size)
-            ->margin(10)
-            ->roundBlockSizeMode(new RoundBlockSizeModeMargin())
-            ->validateResult(false)
-            ->build();
+        $builder = new Builder(
+            writer: new PngWriter(),
+            data: $url,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: $size,
+            margin: 10,
+            roundBlockSizeMode: RoundBlockSizeMode::Margin,
+        );
+
+        $result = $builder->build();
 
         return $result->getString();
     }
@@ -412,7 +417,7 @@ class PosterHelper
     {
         $lines = [];
         $line = '';
-        $chars = preg_split('//u', $text, null, PREG_SPLIT_NO_EMPTY);
+        $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
 
         foreach ($chars as $char) {
             $testLine = $line.$char;
@@ -471,8 +476,9 @@ class PosterHelper
             'user' => $model->uid.'-'.$model->updated_at->timestamp,
             'group' => $model->gid,
             'hashtag' => md5($model->slug),
-            'post' => $model->pid.'-'.$model?->postAppend?->edit_count,
-            'comment' => $model->cid.'-'.$model?->postAppend?->edit_count,
+            'geotag' => $model->gtid,
+            'post' => $model->pid.'-'.$model->edit_count,
+            'comment' => $model->cid.'-'.$model->edit_count,
         };
 
         $filePath = "{$replaceUseTypeDir}{$fileName}.jpg";

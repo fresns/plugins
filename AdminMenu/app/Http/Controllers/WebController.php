@@ -226,12 +226,12 @@ class WebController extends Controller
         $detail = DetailUtility::userDetail($user, $langTag);
 
         $account = Account::with(['users'])->where('id', $user->account_id)->first();
-        if (count($account?->users) == 1) {
+        if ($account?->users?->count() == 1) {
             CacheHelper::forgetFresnsAccount($account->aid);
             $account->delete();
         }
 
-        CacheHelper::forgetFresnsUser($user->uid, $user->id);
+        CacheHelper::forgetFresnsUser($user->id, $user->uid);
         $user->delete();
 
         return response()->json([
@@ -280,7 +280,7 @@ class WebController extends Controller
                         $oldGroup?->decrement('post_digest_count');
                     }
 
-                    if ($post->comment_count && $oldGroup->comment_count > $post->comment_count) {
+                    if ($post->comment_count && $oldGroup?->comment_count > $post->comment_count) {
                         $oldGroup?->decrement('comment_count', $post->comment_count);
                     }
 
@@ -424,7 +424,7 @@ class WebController extends Controller
 
         $authUserId = PrimaryHelper::fresnsPrimaryId('user', $authUid);
 
-        $detail = DetailUtility::commentDetail($comment->pid, $langTag, $timezone, $authUserId, ['viewType' => $viewType]);
+        $detail = DetailUtility::commentDetail($comment->cid, $langTag, $timezone, $authUserId, ['viewType' => $viewType]);
 
         return response()->json([
             'code' => 0,

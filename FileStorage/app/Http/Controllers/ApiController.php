@@ -53,7 +53,7 @@ class ApiController extends Controller
         $file = PrimaryHelper::fresnsModelByFsid('file', $fid);
         if (empty($file)) {
             return \response()->json([
-                'code' => 37500,
+                'code' => 37600,
             ]);
         }
 
@@ -93,7 +93,7 @@ class ApiController extends Controller
 
         // original
         if ($type == 'original') {
-            $filePath = $file->original_path;
+            $filePath = $file->original_path ?: $file->path;
         }
 
         // check file path

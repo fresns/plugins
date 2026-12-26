@@ -65,7 +65,9 @@ class MailCmdService
                 'message' => 'ok',
                 'data' => [],
             ];
-        } catch (\Error $error) {
+        } catch (\Throwable $error) {
+            MailService::logError('sendCode', $error, $wordBody['account'] ?? null);
+
             return [
                 'code' => 10000,
                 'message' => $error->getMessage(),
@@ -101,7 +103,9 @@ class MailCmdService
                 'message' => 'ok',
                 'data' => [],
             ];
-        } catch (\Error $error) {
+        } catch (\Throwable $error) {
+            MailService::logError('sendEmail', $error, $wordBody['email'] ?? null);
+
             return [
                 'code' => 10000,
                 'message' => $error->getMessage(),

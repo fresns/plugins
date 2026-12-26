@@ -13,6 +13,7 @@ use App\Fresns\Api\Traits\ApiHeaderTrait;
 use App\Fresns\Api\Traits\ApiResponseTrait;
 use App\Helpers\ConfigHelper;
 use App\Helpers\PrimaryHelper;
+use App\Models\Comment;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,12 @@ class ApiController extends Controller
             $model = null;
         }
 
-        if (empty($model)) {
+        if (empty($model) || $model->trashed() || ! $model->is_enabled) {
+            throw new ResponseException(30002);
+        }
+
+        // posters are public, private comments cannot be generated
+        if ($type == 'comment' && $model->privacy_state != Comment::PRIVACY_PUBLIC) {
             throw new ResponseException(30002);
         }
 

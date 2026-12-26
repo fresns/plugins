@@ -4,7 +4,7 @@
     "description": "Fresns official plugin for GitHub Sign in",
     "author": "Fresns",
     "website": "https://fresns.org",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "providers": [
         "Plugins\\GitHubSignIn\\Providers\\PluginServiceProvider"
     ],

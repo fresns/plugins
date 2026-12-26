@@ -135,7 +135,7 @@ class HashtagController extends Controller
         foreach ($hashtags as $hashtag) {
             $id = $hashtag->id;
 
-            $postCount = Comment::with(['hashtags'])->whereHas('hashtags', function ($query) use ($id) {
+            $postCount = Post::with(['hashtags'])->whereHas('hashtags', function ($query) use ($id) {
                 $query->where('hashtag_id', $id);
             })->count();
 

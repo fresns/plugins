@@ -23,11 +23,14 @@ class CmdWordService
     use CmdWordResponseTrait;
 
     // generateContent
-    public function generateContent()
+    public function generateContent($wordBody = [])
     {
+        // 后台点击「立即更新」时，不受自动更新开关限制
+        $isManual = $wordBody['isManual'] ?? false;
+
         $portalEditorAuto = Config::where('item_key', 'portal_editor_auto')->first()?->item_value ?? true;
 
-        if (! $portalEditorAuto) {
+        if (! $portalEditorAuto && ! $isManual) {
             return $this->failure(21010);
         }
 
@@ -49,7 +52,7 @@ class CmdWordService
         ]);
 
         if (! $configKeys['language_status']) {
-            $data = self::generate($configKeys['default_language']);
+            $data = self::generateByLangTag($configKeys['default_language']);
             $titleArr = self::titleArr($configKeys['default_language']);
             $urlArr = self::urlArr($configKeys['default_language']);
 
@@ -63,7 +66,7 @@ class CmdWordService
         }
 
         foreach ($configKeys['language_menus'] as $lang) {
-            $data = self::generate($lang['langTag']);
+            $data = self::generateByLangTag($lang['langTag']);
             $titleArr = self::titleArr($lang['langTag']);
             $urlArr = self::urlArr($lang['langTag']);
 
@@ -75,6 +78,25 @@ class CmdWordService
         CacheHelper::forgetFresnsConfigs('portal_4');
 
         return $this->success();
+    }
+
+    // The api controllers read the language from the header of the current request
+    public static function generateByLangTag(string $langTag): array
+    {
+        $headers = \request()->headers;
+        $originalLangTag = $headers->get('X-Fresns-Client-Lang-Tag');
+
+        $headers->set('X-Fresns-Client-Lang-Tag', $langTag);
+
+        try {
+            return self::generate();
+        } finally {
+            if ($originalLangTag) {
+                $headers->set('X-Fresns-Client-Lang-Tag', $originalLangTag);
+            } else {
+                $headers->remove('X-Fresns-Client-Lang-Tag');
+            }
+        }
     }
 
     public static function generate(): array
@@ -209,7 +231,7 @@ class CmdWordService
 
         $userUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_user_path'];
         $hashtagUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_hashtag_path'];
-        $postUrl = $siteUrl.'/'.$langTag.$configKeys['website_post_path'].'/list';
+        $postUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_post_path'].'/list';
         $userDetailUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_user_detail_path'].'/';
         $hashtagDetailUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_hashtag_detail_path'].'/';
         $postDetailUrl = $siteUrl.'/'.$langTag.'/'.$configKeys['website_post_detail_path'].'/';

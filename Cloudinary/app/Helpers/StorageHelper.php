@@ -13,31 +13,33 @@ use App\Helpers\ConfigHelper;
 use App\Helpers\FileHelper;
 use App\Helpers\StrHelper;
 use App\Models\File;
-use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+use Cloudinary\Api\Upload\UploadApi;
+use Cloudinary\Cloudinary;
 use Illuminate\Support\Str;
 
 class StorageHelper
 {
-    // build disk
-    public static function buildDisk(int $fileType): void
+    // get cloudinary upload api
+    public static function uploadApi(int $fileType): UploadApi
     {
         $config = FileHelper::fresnsFileStorageConfigByType($fileType);
 
-        $cloudUrl = "cloudinary://{$config['secretId']}:{$config['secretKey']}@{$config['bucketName']}";
-
-        config([
-            'cloudinary.notification_url' => null,
-            'cloudinary.cloud_url' => $cloudUrl,
-            'cloudinary.upload_preset' => null,
+        $cloudinary = new Cloudinary([
+            'cloud' => [
+                'cloud_name' => $config['bucketName'],
+                'api_key' => $config['secretId'],
+                'api_secret' => $config['secretKey'],
+            ],
         ]);
+
+        return $cloudinary->uploadApi();
     }
 
     // get cloudinary public id
-    public static function getPublicId(string $path, string $extension): string
+    public static function getPublicId(string $path): string
     {
-        $string = Str::of($path)->rtrim('.'.$extension);
-
-        return $string;
+        // the path suffix may differ from the file extension, e.g. jpg and jpeg
+        return Str::beforeLast($path, '.');
     }
 
     // get temporary url
@@ -51,9 +53,7 @@ class StorageHelper
         $temporaryUrlKey = $storageConfig['temporaryUrlKey'];
         $temporaryUrlExpiration = $storageConfig['temporaryUrlExpiration'] ?? 30;
 
-        StorageHelper::buildDisk($file->type);
-
-        $publicId = StorageHelper::getPublicId($file->path, $file->extension);
+        $publicId = StorageHelper::getPublicId($file->path);
 
         $resourceType = match ($file->type) {
             File::TYPE_IMAGE => 'image',
@@ -73,7 +73,7 @@ class StorageHelper
                     'image_thumb_config',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['image_thumb_config'],
                     'expires_at' => $tenMinutesLater,
@@ -86,7 +86,7 @@ class StorageHelper
                     'image_thumb_ratio',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['image_thumb_ratio'],
                     'expires_at' => $tenMinutesLater,
@@ -99,7 +99,7 @@ class StorageHelper
                     'image_thumb_square',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['image_thumb_square'],
                     'expires_at' => $tenMinutesLater,
@@ -112,7 +112,7 @@ class StorageHelper
                     'image_thumb_big',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['image_thumb_big'],
                     'expires_at' => $tenMinutesLater,
@@ -125,7 +125,7 @@ class StorageHelper
                     'video_transcode_parameter',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['video_transcode_parameter'],
                     'expires_at' => $tenMinutesLater,
@@ -140,7 +140,7 @@ class StorageHelper
                 // $videoPosterPath = $file->video_poster_path ?: $publicId.'.jpg';
                 // $fileUrl = StrHelper::qualifyUrl($videoPosterPath, $storageConfig['accessDomain']);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, 'jpg', [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, 'jpg', [
                     'resource_type' => 'image',
                     'transformations' => $configs['video_poster_parameter'],
                     'expires_at' => $tenMinutesLater,
@@ -153,7 +153,7 @@ class StorageHelper
                     'audio_transcode_parameter',
                 ]);
 
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'transformations' => $configs['audio_transcode_parameter'],
                     'expires_at' => $tenMinutesLater,
@@ -165,7 +165,7 @@ class StorageHelper
                 break;
 
             case 'originalUrl':
-                $fileUrl = Cloudinary::uploadApi()->privateDownloadUrl($publicId, $file->extension, [
+                $fileUrl = StorageHelper::uploadApi($file->type)->privateDownloadUrl($publicId, $file->extension, [
                     'resource_type' => $resourceType,
                     'expires_at' => $tenMinutesLater,
                 ]);
@@ -176,7 +176,7 @@ class StorageHelper
     }
 
     // get file info
-    public static function fileInfo(string $fileIdOrFid): int|array
+    public static function fileInfo(string $fileIdOrFid): ?array
     {
         $cacheKey = 'fresns_file_info_'.$fileIdOrFid;
         $cacheTag = 'fresnsFiles';

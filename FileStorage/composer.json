@@ -16,8 +16,63 @@
         }
     },
     "require": {
-        "league/flysystem-ftp": "^3.27",
-        "league/flysystem-sftp-v3": "^3.26",
-        "intervention/image": "^3.6"
-    }
+        "league/flysystem-ftp": "^3.36",
+        "league/flysystem-sftp-v3": "^3.36",
+        "intervention/image": "^4.4"
+    },
+    "repositories": [
+        {
+            "type": "package",
+            "package": {
+                "name": "fresns/phpseclib3",
+                "description": "phpseclib/phpseclib 3.x under another name, so that it can be installed alongside phpseclib 4.x",
+                "version": "3.0.60",
+                "type": "library",
+                "license": ["MIT"],
+                "homepage": "https://github.com/phpseclib/phpseclib",
+                "dist": {
+                    "type": "zip",
+                    "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/569e9eb99acf2dc7240bfbabdae237ea8e60d5b5",
+                    "reference": "569e9eb99acf2dc7240bfbabdae237ea8e60d5b5"
+                },
+                "require": {
+                    "php": ">=8.0",
+                    "paragonie/constant_time_encoding": "^2|^3"
+                },
+                "autoload": {
+                    "files": ["phpseclib/bootstrap.php"],
+                    "psr-4": {
+                        "phpseclib3\\": "phpseclib/"
+                    }
+                }
+            }
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "league/flysystem-sftp-v3",
+                "description": "SFTP filesystem adapter for Flysystem, using fresns/phpseclib3 instead of phpseclib/phpseclib",
+                "version": "3.36.0",
+                "type": "library",
+                "license": ["MIT"],
+                "homepage": "https://github.com/thephpleague/flysystem-sftp-v3",
+                "dist": {
+                    "type": "zip",
+                    "url": "https://api.github.com/repos/thephpleague/flysystem-sftp-v3/zipball/5004b451cedd3bc4fdf84fcd427b858ec1b66a02",
+                    "reference": "5004b451cedd3bc4fdf84fcd427b858ec1b66a02"
+                },
+                "require": {
+                    "php": "^8.0.2",
+                    "league/flysystem": "^3.0.14",
+                    "league/mime-type-detection": "^1.0.0",
+                    "fresns/phpseclib3": "^3.0.60"
+                },
+                "autoload": {
+                    "psr-4": {
+                        "League\\Flysystem\\PhpseclibV3\\": ""
+                    }
+                }
+            }
+        }
+    ]
 }

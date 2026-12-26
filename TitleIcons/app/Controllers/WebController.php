@@ -85,6 +85,8 @@ class WebController extends Controller
 
         $cacheData = $fresnsResp->getData();
         $cacheData['postMessageKey'] = $postMessageKey;
+        $cacheData['contentType'] = $type;
+        $cacheData['contentFsid'] = $type == 'comment' ? $request->cid : $request->pid;
 
         $authUlid = (string) Str::ulid();
         $cacheTags = ['fresnsPlugins', 'pluginTitleIcons', 'fresnsPluginAuth'];
@@ -103,7 +105,7 @@ class WebController extends Controller
         View::share('langTag', $langTag);
 
         if (! $request->authUlid || ! $request->pid) {
-            return view('AdminMenu::tips', [
+            return view('TitleIcons::tips', [
                 'code' => 30001,
                 'message' => ConfigUtility::getCodeMessage(30001, 'Fresns', $langTag),
                 'data' => [
@@ -115,8 +117,8 @@ class WebController extends Controller
         $cacheTags = ['fresnsPlugins', 'pluginTitleIcons', 'fresnsPluginAuth'];
         $authUlid = CacheHelper::get($request->authUlid, $cacheTags);
 
-        if (empty($authUlid)) {
-            return view('AdminMenu::tips', [
+        if (empty($authUlid) || ($authUlid['contentType'] ?? null) != 'post' || ($authUlid['contentFsid'] ?? null) != $request->pid) {
+            return view('TitleIcons::tips', [
                 'code' => 32203,
                 'message' => ConfigUtility::getCodeMessage(32203, 'Fresns', $langTag),
                 'data' => [
@@ -128,9 +130,9 @@ class WebController extends Controller
         $post = Post::where('pid', $request->pid)->first();
 
         if (empty($post)) {
-            return view('AdminMenu::tips', [
-                'code' => 37300,
-                'message' => ConfigUtility::getCodeMessage(37300, 'Fresns', $langTag),
+            return view('TitleIcons::tips', [
+                'code' => 37400,
+                'message' => ConfigUtility::getCodeMessage(37400, 'Fresns', $langTag),
                 'data' => [
                     'postMessageKey' => $authUlid['postMessageKey'],
                 ],
@@ -171,7 +173,7 @@ class WebController extends Controller
         ];
         $fresnsResp = \FresnsCmdWord::plugin('Fresns')->getPostDetail($wordBody);
 
-        return view('AdminMenu::tips', [
+        return view('TitleIcons::tips', [
             'code' => 0,
             'message' => ConfigUtility::getCodeMessage(0, 'Fresns', $langTag),
             'data' => [
@@ -189,7 +191,7 @@ class WebController extends Controller
         View::share('langTag', $langTag);
 
         if (! $request->authUlid || ! $request->cid) {
-            return view('AdminMenu::tips', [
+            return view('TitleIcons::tips', [
                 'code' => 30001,
                 'message' => ConfigUtility::getCodeMessage(30001, 'Fresns', $langTag),
                 'data' => [
@@ -201,8 +203,8 @@ class WebController extends Controller
         $cacheTags = ['fresnsPlugins', 'pluginTitleIcons', 'fresnsPluginAuth'];
         $authUlid = CacheHelper::get($request->authUlid, $cacheTags);
 
-        if (empty($authUlid)) {
-            return view('AdminMenu::tips', [
+        if (empty($authUlid) || ($authUlid['contentType'] ?? null) != 'comment' || ($authUlid['contentFsid'] ?? null) != $request->cid) {
+            return view('TitleIcons::tips', [
                 'code' => 32203,
                 'message' => ConfigUtility::getCodeMessage(32203, 'Fresns', $langTag),
                 'data' => [
@@ -214,9 +216,9 @@ class WebController extends Controller
         $comment = Comment::where('cid', $request->cid)->first();
 
         if (empty($comment)) {
-            return view('AdminMenu::tips', [
-                'code' => 37300,
-                'message' => ConfigUtility::getCodeMessage(37300, 'Fresns', $langTag),
+            return view('TitleIcons::tips', [
+                'code' => 37500,
+                'message' => ConfigUtility::getCodeMessage(37500, 'Fresns', $langTag),
                 'data' => [
                     'postMessageKey' => $authUlid['postMessageKey'],
                 ],
@@ -257,7 +259,7 @@ class WebController extends Controller
         ];
         $fresnsResp = \FresnsCmdWord::plugin('Fresns')->getCommentDetail($wordBody);
 
-        return view('AdminMenu::tips', [
+        return view('TitleIcons::tips', [
             'code' => 0,
             'message' => ConfigUtility::getCodeMessage(0, 'Fresns', $langTag),
             'data' => [

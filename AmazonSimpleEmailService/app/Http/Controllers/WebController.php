@@ -14,7 +14,9 @@ use App\Models\Config;
 use App\Utilities\AppUtility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Plugins\AmazonSimpleEmailService\Mail\MailService;
 
 class WebController extends Controller
 {
@@ -24,7 +26,7 @@ class WebController extends Controller
     public function settings()
     {
         $version = PluginHelper::fresnsPluginVersionByFskey('AmazonSimpleEmailService');
-        $marketUrl = AppUtility::MARKETPLACE_URL.'/open-source';
+        $marketUrl = AppUtility::APP_CENTER_URL;
 
         $content = Config::query()->whereIn('item_key', [
             'amazon_ses_access_key_id',
@@ -85,6 +87,8 @@ class WebController extends Controller
         ]);
 
         if ($validator->fails()) {
+            Log::error('[AmazonSimpleEmailService] sendTest failed: '.$validator->errors()->first());
+
             return response()->json([
                 'code' => 20000,
                 'message' => $validator->errors()->all()[0],
@@ -100,9 +104,13 @@ class WebController extends Controller
             $fresnsResp = \FresnsCmdWord::plugin('AmazonSimpleEmailService')->sendEmail($wordBody);
 
             if ($fresnsResp->isErrorResponse()) {
+                Log::error("[AmazonSimpleEmailService] sendTest failed: ({$fresnsResp->getCode()}) {$fresnsResp->getMessage()}");
+
                 return $fresnsResp->getErrorResponse();
             }
         } catch (\Exception $exception) {
+            MailService::logError('sendTest', $exception, $email);
+
             return [
                 'code' => 20000,
                 'message' => $exception->getMessage(),

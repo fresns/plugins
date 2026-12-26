@@ -16,6 +16,6 @@
         }
     },
     "require": {
-        "cloudinary-labs/cloudinary-laravel": "^2.1"
+        "cloudinary/cloudinary_php": "^3.3"
     }
 }

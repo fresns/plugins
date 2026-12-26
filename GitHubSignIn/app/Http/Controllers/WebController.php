@@ -289,20 +289,22 @@ class WebController extends Controller
             SignHelper::setDriverConfig();
             $githubUser = Socialite::driver('github')->user();
 
+            $githubId = (string) $githubUser->id;
+
             $accountConnectDetail = [
                 'fskey' => 'GitHubSignIn', // setAccountConnect
                 'aid' => $cacheData['headers']['aid'] ?? null, // setAccountConnect
                 'connectPlatformId' => $connectPlatformId,
-                'connectAccountId' => $githubUser->id,
+                'connectAccountId' => $githubId,
                 'connectToken' => $githubUser->token,
                 'connectRefreshToken' => $githubUser->refreshToken,
-                'refreshTokenExpiredDatetime' => $githubUser->expiresIn,
+                'refreshTokenExpiredDatetime' => null, // Socialite only provides the expiration time of the access token
                 'connectUsername' => $githubUser->nickname, // github username
                 'connectNickname' => $githubUser->name, // github nickname
                 'connectAvatar' => $githubUser->avatar,
                 'connectEmail' => $githubUser->email,
                 'appFskey' => 'GitHubSignIn', // createAccount
-                'moreInfo' => [], // createAccount
+                'moreInfo' => null,
             ];
         } catch (\Exception $e) {
             return redirect()->intended($redirectURL)->with('failure', $fresnsLang['errorUnavailable']);
@@ -323,7 +325,7 @@ class WebController extends Controller
         $wordBody = [
             'type' => Account::VERIFY_TYPE_CONNECT,
             'connectPlatformId' => $connectPlatformId,
-            'connectAccountId' => $githubUser->id,
+            'connectAccountId' => $githubId,
         ];
 
         $fresnsResp = \FresnsCmdWord::plugin('Fresns')->verifyAccount($wordBody);
@@ -407,7 +409,7 @@ class WebController extends Controller
             ],
             'createUser' => true,
             'userInfo' => [
-                'nickname' => $githubData['connectNickname'],
+                'nickname' => $githubData['connectNickname'] ?? $githubData['connectUsername'],
                 'avatarUrl' => $githubData['connectAvatar'],
             ],
         ];
